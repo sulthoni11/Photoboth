@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ensureNewsAssets } from '@/lib/canvas/newspaper'
 import { loadImages, renderStrip, waitForFonts } from '@/lib/canvas/render'
 import type { FrameId } from '@/lib/canvas/frames'
+import type { EffectSettings } from '@/lib/canvas/effects'
 import type { GridMode } from '@/lib/canvas/layout'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ type StripCanvasProps = {
   caption?: string
   showDate?: boolean
   photos: string[]
+  effects?: EffectSettings
   scale?: number
   className?: string
   label: string
@@ -24,6 +26,7 @@ export function StripCanvas({
   caption,
   showDate = true,
   photos,
+  effects,
   scale = 1,
   className,
   label,
@@ -40,7 +43,7 @@ export function StripCanvas({
         await Promise.all([waitForFonts(), ensureNewsAssets(frameId)])
         const images = await loadImages(photoKey ? photoKey.split('|') : [])
         if (cancelled || !ref.current) return
-        renderStrip(ref.current, { mode, frameId, base, caption, showDate, photos: images, scale })
+        renderStrip(ref.current, { mode, frameId, base, caption, showDate, photos: images, effects, scale })
         setReady(true)
       } catch {
         if (!cancelled) setReady(false)
@@ -51,7 +54,7 @@ export function StripCanvas({
     return () => {
       cancelled = true
     }
-  }, [mode, frameId, base, caption, showDate, photoKey, scale])
+  }, [mode, frameId, base, caption, showDate, photoKey, effects, scale])
 
   return (
     <canvas

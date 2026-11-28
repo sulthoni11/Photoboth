@@ -5,6 +5,7 @@ import { StripCanvas } from '@/components/strip/StripCanvas'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FRAMES, getFrame, type FrameId } from '@/lib/canvas/frames'
+import { EFFECT_LIST, type EffectSettings } from '@/lib/canvas/effects'
 import { ensureNewsAssets } from '@/lib/canvas/newspaper'
 import type { GridMode } from '@/lib/canvas/layout'
 import {
@@ -36,10 +37,12 @@ type FrameEditorProps = {
   caption: string
   showDate: boolean
   stickers: Sticker[]
+  effects: EffectSettings
   onFrameChange: (frameId: FrameId) => void
   onBaseChange: (base: string | null) => void
   onCaptionChange: (caption: string) => void
   onShowDateChange: (showDate: boolean) => void
+  onEffectsChange: (effects: EffectSettings) => void
   onStickersChange: Dispatch<SetStateAction<Sticker[]>>
   onRetake: (index: number) => void
   onRestart: () => void
@@ -64,10 +67,12 @@ export function FrameEditor({
   caption,
   showDate,
   stickers,
+  effects,
   onFrameChange,
   onBaseChange,
   onCaptionChange,
   onShowDateChange,
+  onEffectsChange,
   onStickersChange,
   onRetake,
   onRestart,
@@ -189,6 +194,7 @@ export function FrameEditor({
       showDate,
       photos: images,
       stickers,
+      effects,
       scale: 2, // 600 → 1200 px
     })
     return canvasToBlob(canvas, format)
@@ -271,6 +277,7 @@ export function FrameEditor({
         photos: shots,
         clips,
         stickers,
+        effects,
         durationMs: 4000,
       })
       downloadBlob(blob, `snapvibe-${frameId}-live.${liveVideoExtension(liveMimeType())}`)
@@ -315,6 +322,7 @@ export function FrameEditor({
                 caption={caption}
                 showDate={showDate}
                 photos={shots}
+                effects={effects}
                 scale={1}
                 label="Pratinjau strip hasil sesi"
               />
@@ -716,6 +724,43 @@ export function FrameEditor({
               </label>
             </div>
           )}
+        </section>
+
+        <section aria-labelledby="effects-heading" className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 id="effects-heading" className="text-[15px] font-semibold">
+              Efek foto
+            </h2>
+            <span className="text-[11.5px] text-muted-foreground">Bisa digabung</span>
+          </div>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            Lapisan film di atas seluruh strip, ikut tersimpan di PNG, JPG, share, dan video live.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {EFFECT_LIST.map((item) => {
+              const active = effects[item.id]
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`${active ? 'Matikan' : 'Aktifkan'} efek ${item.label}`}
+                  onClick={() => onEffectsChange({ ...effects, [item.id]: !active })}
+                  className={cn(
+                    'rounded-lg border px-3 py-2 text-left transition-colors',
+                    active
+                      ? 'border-primary/40 bg-accent text-accent-foreground'
+                      : 'bg-card hover:bg-secondary',
+                  )}
+                >
+                  <span className="block text-[12px] font-semibold">{item.label}</span>
+                  <span className="mt-0.5 block text-[10.5px] leading-snug text-muted-foreground">
+                    {item.hint}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </section>
 
         <section aria-labelledby="text-heading" className="space-y-3">

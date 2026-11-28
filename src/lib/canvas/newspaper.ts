@@ -255,23 +255,30 @@ function buildLayout(ctx: CanvasRenderingContext2D, mode: GridMode, edition: Cit
 
   const insets: NewsLayout['insets'] = []
   if (mode >= 3) {
-    const count = Math.min(mode - 1, 3)
+    const count = Math.min(mode - 1, 5)
     const gap = 12
-    const iw = (CW - gap * (count - 1)) / count
     const ih = count === 1 ? 168 : count === 2 ? 136 : 116
-    for (let index = 0; index < count; index++) {
-      const box = { x: MX + index * (iw + gap), y, w: iw, h: ih }
-      ctx.font = `400 7.2px ${BODY}`
-      const lines = wrapText(ctx, edition.facts[index % edition.facts.length], iw - 18)
-      insets.push({
-        box,
-        num: String(index + 1).padStart(2, '0'),
-        x: box.x,
-        y: box.y + ih + 6 + 8,
-        lines: lines.slice(0, 3),
-      })
+    const perRow = 3
+    const rows = Math.ceil(count / perRow)
+    for (let row = 0; row < rows; row++) {
+      const start = row * perRow
+      const rowCount = Math.min(perRow, count - start)
+      const iw = (CW - gap * (rowCount - 1)) / rowCount
+      for (let col = 0; col < rowCount; col++) {
+        const index = start + col
+        const box = { x: MX + col * (iw + gap), y, w: iw, h: ih }
+        ctx.font = `400 7.2px ${BODY}`
+        const lines = wrapText(ctx, edition.facts[index % edition.facts.length], iw - 18)
+        insets.push({
+          box,
+          num: String(index + 1).padStart(2, '0'),
+          x: box.x,
+          y: box.y + ih + 6 + 8,
+          lines: lines.slice(0, 3),
+        })
+      }
+      y += ih + 44
     }
-    y += ih + 44
   }
 
   const footerY = y + 4

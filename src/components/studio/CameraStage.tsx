@@ -5,11 +5,13 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useCamera } from '@/hooks/useCamera'
 import { capturePhoto, playShutter } from '@/lib/capture'
-import { FILTERS, type FilterId } from '@/lib/filters'
+import { EFFECT_LIST, type EffectSettings } from '@/lib/canvas/effects'
+import { FILTERS, filterCss, type FilterId } from '@/lib/filters'
 import type { GridMode } from '@/lib/canvas/layout'
 import { enhance, attachHoldToCompare } from '@/lib/enhance'
 import { isLiveSupported, startLiveRecorder, type LiveRecorder } from '@/lib/live'
 import { cn } from '@/lib/utils'
+import { EffectPreview } from './EffectPreview'
 import { LivePreview } from './LivePreview'
 
 export type TimerOption = 3 | 5 | 10
@@ -19,11 +21,13 @@ type CameraStageProps = {
   timer: TimerOption
   filter: FilterId
   mirror: boolean
+  effects: EffectSettings
   shots: string[]
   onModeChange: (mode: GridMode) => void
   onTimerChange: (timer: TimerOption) => void
   onFilterChange: (filter: FilterId) => void
   onMirrorChange: (mirror: boolean) => void
+  onEffectsChange: (effects: EffectSettings) => void
   onShotsChange: (shots: string[]) => void
   clips: (string | null)[]
   onClipsChange: (clips: (string | null)[]) => void
@@ -31,7 +35,12 @@ type CameraStageProps = {
   onComplete: () => void
 }
 
-const MODE_LABEL: Record<GridMode, string> = { 1: 'Polaroid', 3: 'Strip 3', 4: 'Life4Cuts' }
+const MODE_LABEL: Record<GridMode, string> = {
+  1: 'Polaroid',
+  3: 'Strip 3',
+  4: 'Life4Cuts',
+  6: 'Grid 2×3',
+}
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function Label({ children }: { children: React.ReactNode }) {
@@ -204,11 +213,13 @@ export function CameraStage({
   timer,
   filter,
   mirror,
+  effects,
   shots,
   onModeChange,
   onTimerChange,
   onFilterChange,
   onMirrorChange,
+  onEffectsChange,
   onShotsChange,
   clips,
   onClipsChange,
@@ -426,12 +437,14 @@ export function CameraStage({
               muted
               autoPlay
               aria-label={`Pratinjau kamera ${facing === 'environment' ? 'belakang' : 'depan'}`}
+              style={{ filter: filterCss(filter) }}
               className={cn(
                 'size-full object-cover transition-opacity duration-300',
                 effectiveMirror && 'scale-x-[-1]',
                 status === 'ready' ? 'opacity-100' : 'opacity-0',
               )}
             />
+            {status === 'ready' && <EffectPreview effects={effects} />}
 
             {status !== 'ready' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
@@ -603,10 +616,10 @@ export function CameraStage({
             type="single"
             value={String(mode)}
             onValueChange={(value) => value && onModeChange(Number(value) as GridMode)}
-            className="grid grid-cols-3 gap-1.5"
+            className="grid grid-cols-4 gap-1.5"
             disabled={busy}
           >
-            {([1, 3, 4] as GridMode[]).map((value) => (
+            {([1, 3, 4, 6] as GridMode[]).map((value) => (
               <ToggleGroupItem
                 key={value}
                 value={String(value)}
@@ -732,6 +745,36 @@ export function CameraStage({
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Efek foto</Label>
+          <div className="grid grid-cols-3 gap-1.5">
+            {EFFECT_LIST.map((item) => {
+              const active = effects[item.id]
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`${active ? 'Matikan' : 'Aktifkan'} efek ${item.label}`}
+                  disabled={busy}
+                  onClick={() => onEffectsChange({ ...effects, [item.id]: !active })}
+                  className={cn(
+                    'rounded-lg border px-1.5 py-2 text-[10.5px] font-medium transition-colors disabled:opacity-60',
+                    active
+                      ? 'border-primary/40 bg-accent text-accent-foreground'
+                      : 'hover:bg-secondary',
+                  )}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-[11.5px] text-muted-foreground">
+            Bisa digabung. Efek ikut ke foto, strip, dan unduhan.
+          </p>
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t pt-4">

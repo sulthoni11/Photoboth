@@ -6,6 +6,7 @@ import { FrameEditor } from '@/components/studio/FrameEditor'
 import { StudioHeader } from '@/components/studio/StudioHeader'
 import { Toaster } from '@/components/ui/sonner'
 import { FRAMES, getFrame, type FrameId } from '@/lib/canvas/frames'
+import { DEFAULT_EFFECTS, type EffectSettings } from '@/lib/canvas/effects'
 import type { GridMode } from '@/lib/canvas/layout'
 import type { Sticker } from '@/lib/canvas/stickers'
 import type { FilterId } from '@/lib/filters'
@@ -41,6 +42,7 @@ export default function Studio() {
   const [timer, setTimer] = useState<TimerOption>(3)
   const [filter, setFilter] = useState<FilterId>('original')
   const [mirror, setMirror] = useState(true)
+  const [effects, setEffects] = useState<EffectSettings>(DEFAULT_EFFECTS)
 
   useEffect(() => {
     if (isFrameId(frameParam)) setFrameId(frameParam)
@@ -118,11 +120,13 @@ export default function Studio() {
             timer={timer}
             filter={filter}
             mirror={mirror}
+            effects={effects}
             shots={shots}
             onModeChange={handleModeChange}
             onTimerChange={setTimer}
             onFilterChange={setFilter}
             onMirrorChange={setMirror}
+            onEffectsChange={setEffects}
             onShotsChange={setShots}
             clips={clips}
             onClipsChange={setClips}
@@ -137,15 +141,17 @@ export default function Studio() {
             base={base}
             caption={caption}
             showDate={showDate}
+            stickers={stickers}
+            effects={effects}
             onFrameChange={handleFrameChange}
             onBaseChange={setBase}
             onCaptionChange={setCaption}
             onShowDateChange={setShowDate}
+            onEffectsChange={setEffects}
             onRetake={handleRetake}
             onRestart={handleRestart}
             onShotsChange={setShots}
             clips={clips}
-            stickers={stickers}
             onStickersChange={setStickers}
           />
         )}
