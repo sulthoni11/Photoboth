@@ -1,4 +1,4 @@
-import { Camera, FlipHorizontal, ImageUp, Loader2, Radio, Sparkles, RotateCcw, Square, TriangleAlert, Wand2 } from 'lucide-react'
+import { Camera, FlipHorizontal, ImageUp, Loader2, Radio, Sparkles, RotateCcw, Square, SwitchCamera, TriangleAlert, Wand2 } from 'lucide-react'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -215,7 +215,7 @@ export function CameraStage({
   onUpload,
   onComplete,
 }: CameraStageProps) {
-  const { videoRef, status, message, start, stop } = useCamera()
+  const { videoRef, status, message, start, stop, facing, flip } = useCamera()
   const [capturing, setCapturing] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
   const [flashKey, setFlashKey] = useState(0)
@@ -268,8 +268,22 @@ export function CameraStage({
   }, [])
 
   const busy = capturing
+  // Kamera belakang tidak dicerminkan agar foto tetap natural.
+  const effectiveMirror = mirror && facing === 'user'
   // Nonaktifkan enhance secara global jika semua kartu belum punya foto.
   useEffect(() => setGlobalEnhanceDisabled(shots.length === 0), [shots.length])
+
+  async function handleFlip() {
+    if (status !== 'ready' || capturing) return
+    const before = facing
+    const used = await flip()
+    if (!used) return
+    if (used === before) {
+      toast.info('Perangkat ini tidak menyediakan kamera belakang.')
+      return
+    }
+    onMirrorChange(used === 'user')
+  }
 
   async function runSession() {
     const video = videoRef.current
@@ -289,7 +303,7 @@ export function CameraStage({
         // Mulai merekam dua detik terakhir hitung mundur supaya klip mencakup
         // persiapan pose sekaligus momen setelah foto diambil.
         if (canLive && !recorder && tick === Math.min(2, timer)) {
-          recorder = startLiveRecorder(video, { mode, filter, mirror })
+          recorder = startLiveRecorder(video, { mode, filter, mirror: effectiveMirror })
           recorderRef.current = recorder
         }
         setCountdown(tick)
@@ -304,7 +318,7 @@ export function CameraStage({
 
       const slot = results.length
       try {
-        const data = capturePhoto(video, mode, filter, mirror)
+        const data = capturePhoto(video, mode, filter, effectiveMirror)
         playShutter()
         if (flashOn) setFlashKey((key) => key + 1)
         results.push(data)
@@ -411,10 +425,10 @@ export function CameraStage({
               playsInline
               muted
               autoPlay
-              aria-label="Pratinjau kamera"
+              aria-label={`Pratinjau kamera ${facing === 'environment' ? 'belakang' : 'depan'}`}
               className={cn(
                 'size-full object-cover transition-opacity duration-300',
-                mirror && 'scale-x-[-1]',
+                effectiveMirror && 'scale-x-[-1]',
                 status === 'ready' ? 'opacity-100' : 'opacity-0',
               )}
             />
@@ -477,13 +491,31 @@ export function CameraStage({
                 <div className="pointer-events-none absolute inset-3 rounded-[12px] ring-1 ring-white/15" aria-hidden />
                 <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
                   <span className="size-1.5 rounded-full bg-[#5ee08a]" aria-hidden />
-                  {capturing ? `Pose ${Math.min(shots.length + 1, mode)} dari ${mode}` : 'Kamera aktif'}
+                  {capturing
+                    ? `Pose ${Math.min(shots.length + 1, mode)} dari ${mode}`
+                    : `Kamera aktif · ${facing === 'environment' ? 'Belakang' : 'Depan'}`}
                 </div>
-                {mirror && (
-                  <div className="absolute top-3 right-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
-                    Cermin
-                  </div>
-                )}
+                <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                  {effectiveMirror && (
+                    <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                      Cermin
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleFlip()}
+                    disabled={capturing}
+                    aria-label={
+                      facing === 'user'
+                        ? 'Ganti ke kamera belakang'
+                        : 'Ganti ke kamera depan'
+                    }
+                    className="flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm transition-colors hover:bg-black/65 disabled:opacity-50"
+                  >
+                    <SwitchCamera className="size-3.5" aria-hidden />
+                    {facing === 'user' ? 'Belakang' : 'Depan'}
+                  </button>
+                </div>
               </>
             )}
 
@@ -644,6 +676,37 @@ export function CameraStage({
         </div>
 
         <div className="space-y-2">
+          <Label>Kamera</Label>
+          <ToggleGroup
+            type="single"
+            value={facing}
+            onValueChange={(value) => value && value !== facing && void handleFlip()}
+            className="grid grid-cols-2 gap-1.5"
+            disabled={status !== 'ready' || busy}
+          >
+            <ToggleGroupItem
+              value="user"
+              className="h-9 gap-1.5 rounded-lg border text-[12px] font-medium data-[state=on]:border-primary/40 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+            >
+              <Camera className="size-3.5" aria-hidden />
+              Depan
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="environment"
+              className="h-9 gap-1.5 rounded-lg border text-[12px] font-medium data-[state=on]:border-primary/40 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+            >
+              <SwitchCamera className="size-3.5" aria-hidden />
+              Belakang
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p className="text-[11.5px] text-muted-foreground">
+            {status === 'ready'
+              ? 'Pakai kamera belakang untuk foto lingkungan atau orang lain.'
+              : 'Nyalakan kamera dulu untuk beralih depan/belakang.'}
+          </p>
+        </div>
+
+        <div className="space-y-2">
           <Label>Filter</Label>
           <div className="grid grid-cols-2 gap-1.5">
             {FILTERS.map((item) => (
@@ -674,23 +737,28 @@ export function CameraStage({
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <div>
             <p className="text-[13px] font-semibold">Mirror</p>
-            <p className="text-[11.5px] text-muted-foreground">Balik kamera depan agar natural</p>
+            <p className="text-[11.5px] text-muted-foreground">
+              {facing === 'environment'
+                ? 'Kamera belakang selalu tampil natural (tanpa mirror).'
+                : 'Balik kamera depan agar natural'}
+            </p>
           </div>
           <button
             type="button"
             role="switch"
-            aria-checked={mirror}
+            aria-checked={effectiveMirror}
             aria-label="Aktifkan mirror kamera"
+            disabled={facing === 'environment' || busy}
             onClick={() => onMirrorChange(!mirror)}
             className={cn(
-              'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-              mirror ? 'border-primary bg-primary' : 'bg-secondary',
+              'relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-50',
+              effectiveMirror ? 'border-primary bg-primary' : 'bg-secondary',
             )}
           >
             <span
               className={cn(
                 'absolute top-0.5 size-4.5 rounded-full bg-white shadow-sm transition-transform',
-                mirror ? 'translate-x-[22px]' : 'translate-x-0.5',
+                effectiveMirror ? 'translate-x-[22px]' : 'translate-x-0.5',
               )}
               aria-hidden
             />
