@@ -201,3 +201,193 @@ export function sparkle(
   ctx.fill()
   ctx.restore()
 }
+
+/** Hati vektor; size = setengah lebar. */
+export function heart(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  fill: string,
+  rotation = 0,
+) {
+  const s = size
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate(rotation)
+  ctx.beginPath()
+  ctx.moveTo(0, s * 0.5)
+  ctx.bezierCurveTo(-s * 0.72, s * 0.06, -s * 0.62, -s * 0.62, 0, -s * 0.26)
+  ctx.bezierCurveTo(s * 0.62, -s * 0.62, s * 0.72, s * 0.06, 0, s * 0.5)
+  ctx.closePath()
+  ctx.fillStyle = fill
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Bintang runcing (default 5 sudut). */
+export function star(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  fill: string,
+  points = 5,
+  rotation = -Math.PI / 2,
+) {
+  const inner = radius * 0.45
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate(rotation)
+  ctx.beginPath()
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? radius : inner
+    const angle = (Math.PI / points) * i
+    const x = Math.cos(angle) * r
+    const y = Math.sin(angle) * r
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+  ctx.fillStyle = fill
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Stiker wajah smiley ala emoji. */
+export function smiley(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  fill: string,
+  ink: string,
+  blush = '',
+) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  ctx.arc(0, 0, r, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.fillStyle = ink
+  ctx.beginPath()
+  ctx.ellipse(-r * 0.34, -r * 0.18, r * 0.09, r * 0.13, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.ellipse(r * 0.34, -r * 0.18, r * 0.09, r * 0.13, 0, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.strokeStyle = ink
+  ctx.lineWidth = Math.max(1, r * 0.12)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(0, r * 0.02, r * 0.42, 0.18 * Math.PI, 0.82 * Math.PI)
+  ctx.stroke()
+
+  if (blush) {
+    ctx.fillStyle = blush
+    ctx.beginPath()
+    ctx.arc(-r * 0.58, r * 0.16, r * 0.17, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(r * 0.58, r * 0.16, r * 0.17, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** Kupu-kupu Y2K dengan empat sayap. */
+export function butterfly(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  wing: string,
+  accent: string,
+  body = '#2A2530',
+) {
+  const s = size
+  ctx.save()
+  ctx.translate(cx, cy)
+
+  ctx.fillStyle = wing
+  ctx.beginPath()
+  ctx.ellipse(-s * 0.42, -s * 0.28, s * 0.42, s * 0.55, -0.55, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.ellipse(s * 0.42, -s * 0.28, s * 0.42, s * 0.55, 0.55, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.ellipse(-s * 0.3, s * 0.36, s * 0.3, s * 0.38, 0.35, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.ellipse(s * 0.3, s * 0.36, s * 0.3, s * 0.38, -0.35, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.fillStyle = accent
+  ctx.beginPath()
+  ctx.arc(-s * 0.4, -s * 0.3, s * 0.12, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(s * 0.4, -s * 0.3, s * 0.12, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.fillStyle = body
+  ctx.beginPath()
+  ctx.ellipse(0, 0, s * 0.08, s * 0.55, 0, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.strokeStyle = body
+  ctx.lineWidth = Math.max(0.8, s * 0.06)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(-s * 0.02, -s * 0.45)
+  ctx.quadraticCurveTo(-s * 0.22, -s * 0.75, -s * 0.36, -s * 0.72)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(s * 0.02, -s * 0.45)
+  ctx.quadraticCurveTo(s * 0.22, -s * 0.75, s * 0.36, -s * 0.72)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Awan pastel untuk stiker kawaii. */
+export function cloud(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  width: number,
+  fill: string,
+) {
+  const w = width
+  const h = width * 0.42
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.fillStyle = fill
+  ctx.beginPath()
+  ctx.arc(-w * 0.25, 0, h * 0.55, 0, Math.PI * 2)
+  ctx.arc(0, -h * 0.2, h * 0.75, 0, Math.PI * 2)
+  ctx.arc(w * 0.28, 0, h * 0.5, 0, Math.PI * 2)
+  ctx.arc(0, h * 0.22, h * 0.6, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Washi tape semi-transparan untuk gaya scrapbook. */
+export function tape(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  fill: string,
+  rotation = 0,
+) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate(rotation)
+  fillRoundRect(ctx, -width / 2, -height / 2, width, height, 1.5, fill)
+  ctx.restore()
+}

@@ -1,6 +1,7 @@
 import { drawCover, fillRoundRect, inkFor, mix } from './draw'
 import { getFrame, type FrameId } from './frames'
 import { createLayout, type GridMode } from './layout'
+import { drawStickers, type Sticker } from './stickers'
 
 export type StripRenderOptions = {
   mode: GridMode
@@ -10,6 +11,7 @@ export type StripRenderOptions = {
   showDate?: boolean
   date?: Date
   photos: (CanvasImageSource | null)[]
+  stickers?: Sticker[]
   scale?: number
 }
 
@@ -43,6 +45,7 @@ export function renderStrip(canvas: HTMLCanvasElement, opts: StripRenderOptions)
     newsCtx.setTransform(scale, 0, 0, scale, 0, 0)
     newsCtx.clearRect(0, 0, size.width, size.height)
     theme.editorial.paint(newsCtx, opts.mode, paint, opts.photos)
+    drawStickers(newsCtx, opts.stickers ?? [], size.width, size.height)
     return { width: canvas.width, height: canvas.height }
   }
 
@@ -79,6 +82,7 @@ export function renderStrip(canvas: HTMLCanvasElement, opts: StripRenderOptions)
   })
 
   theme.paintOverlay(ctx, layout, paint)
+  drawStickers(ctx, opts.stickers ?? [], layout.width, layout.height)
 
   return { width: canvas.width, height: canvas.height }
 }

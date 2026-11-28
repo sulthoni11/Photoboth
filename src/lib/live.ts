@@ -2,6 +2,7 @@ import { drawPhotoFrame } from './capture'
 import { PHOTO_ASPECT, type GridMode } from './canvas/layout'
 import { ensureNewsAssets } from './canvas/newspaper'
 import { renderStrip, loadImages, waitForFonts } from './canvas/render'
+import type { Sticker } from './canvas/stickers'
 import type { FrameId } from './canvas/frames'
 import type { FilterId } from './filters'
 
@@ -167,6 +168,7 @@ export type StripVideoOptions = {
   showDate?: boolean
   photos: string[]
   clips: (string | null)[]
+  stickers?: Sticker[]
   durationMs?: number
 }
 
@@ -200,6 +202,7 @@ export async function recordStripVideo(options: StripVideoOptions): Promise<Blob
     caption: options.caption,
     showDate: options.showDate,
     photos: stills,
+    stickers: options.stickers,
     scale: 1.6,
   })
 
@@ -217,6 +220,7 @@ export async function recordStripVideo(options: StripVideoOptions): Promise<Blob
       caption: options.caption,
       showDate: options.showDate,
       photos: options.photos.map((_, index) => clips[index] ?? stills[index]),
+      stickers: options.stickers,
       scale: 1.6,
     })
     outCtx.clearRect(0, 0, out.width, out.height)

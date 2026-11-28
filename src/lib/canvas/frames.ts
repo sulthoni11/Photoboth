@@ -3,12 +3,18 @@ import type { GridMode } from './layout'
 import { NEWSPAPER_FRAMES } from './newspaper'
 import type { NewspaperId } from './cities'
 import {
+  butterfly,
+  cloud,
   drawGrain,
   drawSpacedText,
   fillRoundRect,
+  heart,
   mix,
   roundRectPath,
+  smiley,
   sparkle,
+  star,
+  tape,
   withAlpha,
 } from './draw'
 
@@ -122,16 +128,16 @@ function catEar(
 ) {
   ctx.beginPath()
   ctx.moveTo(x, base)
-  ctx.quadraticCurveTo(x + w * 0.06, base - h * 0.92, x + w * 0.46, base - h)
-  ctx.quadraticCurveTo(x + w * 0.96, base - h * 0.86, x + w, base)
+  ctx.quadraticCurveTo(x + w * 0.36, base - h * 0.56, x + w * 0.5, base - h)
+  ctx.quadraticCurveTo(x + w * 0.64, base - h * 0.56, x + w, base)
   ctx.closePath()
   ctx.fillStyle = fill
   ctx.fill()
 
   ctx.beginPath()
-  ctx.moveTo(x + w * 0.18, base - 4)
-  ctx.quadraticCurveTo(x + w * 0.24, base - h * 0.62, x + w * 0.46, base - h * 0.74)
-  ctx.quadraticCurveTo(x + w * 0.7, base - h * 0.62, x + w * 0.81, base - 4)
+  ctx.moveTo(x + w * 0.22, base - 4)
+  ctx.quadraticCurveTo(x + w * 0.42, base - h * 0.5, x + w * 0.5, base - h * 0.74)
+  ctx.quadraticCurveTo(x + w * 0.58, base - h * 0.5, x + w * 0.78, base - 4)
   ctx.closePath()
   ctx.fillStyle = inner
   ctx.fill()
@@ -194,7 +200,7 @@ function bow(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, f
 const kawaii: FrameTheme = {
   id: 'kawaii',
   name: 'Pastel Kawaii Cat',
-  tagline: 'Telinga kucing, pita satin, dan warna cream',
+  tagline: 'Telinga kucing, pita satin, stiker smiley & hati',
   chip: 'linear-gradient(135deg,#FFE9EF,#FFF7F1)',
   defaultBase: '#FFF1EC',
   swatches: ['#FFF1EC', '#FFE3EC', '#FFF6DA', '#EAF3FF', '#F3ECFF'],
@@ -218,6 +224,23 @@ const kawaii: FrameTheme = {
     paw(ctx, 52, l.footerTop + 62, 13, pawColor)
     paw(ctx, 74, l.footerTop + 96, 10, pawColor)
     paw(ctx, l.width - 56, l.footerTop + 58, 11, pawColor)
+
+    // Stiker smiley + hati supaya terasa seperti sticker sheet.
+    smiley(ctx, l.width / 2, 36, 14, '#FFF8E7', '#B76A80', withAlpha('#F7A7C0', 0.7))
+    star(ctx, l.width / 2 + 26, 22, 5, withAlpha('#F6B93B', 0.9), 5, -0.2)
+    heart(ctx, 208, 40, 7, withAlpha('#EE8AA6', 0.85), -0.28)
+    heart(ctx, 392, 32, 6, withAlpha('#EE8AA6', 0.8), 0.24)
+    cloud(ctx, l.width - 76, l.footerTop + 32, 38, withAlpha('#ffffff', 0.72))
+    heart(ctx, 52, l.footerTop + 34, 5, withAlpha('#E9839F', 0.5))
+    l.slots.slice(0, -1).forEach((slot, index) => {
+      heart(
+        ctx,
+        index % 2 === 0 ? 21 : l.width - 21,
+        slot.y + slot.h + l.gap / 2,
+        5,
+        withAlpha('#E9839F', 0.45),
+      )
+    })
   },
   paintOverlay: (ctx, l, p) => {
     slotFrame(ctx, l, { radius: kawaii.slotRadius, stroke: withAlpha('#ffffff', 0.92), width: 7 })
@@ -251,7 +274,7 @@ function pixelHeart(ctx: CanvasRenderingContext2D, x: number, y: number, cell: n
 const chrome: FrameTheme = {
   id: 'chrome',
   name: 'Retro Y2K Chrome',
-  tagline: 'Metalik perak, hati pixel, dan sparkle',
+  tagline: 'Metalik perak, kupu-kupu, hati pixel & smiley',
   chip: 'linear-gradient(135deg,#E9ECF3,#B9C1D2)',
   defaultBase: '#DDE2EC',
   swatches: ['#DDE2EC', '#CBD9F2', '#E5C9D9', '#C9E7E2', '#B9BEC9'],
@@ -291,6 +314,20 @@ const chrome: FrameTheme = {
     ctx.font = `700 10px ${DISPLAY}`
     ctx.fillStyle = withAlpha('#1C2130', 0.5)
     drawSpacedText(ctx, 'SNAPVIBE', l.width / 2, 40, 5)
+
+    butterfly(ctx, 140, 40, 15, withAlpha('#F5A8C6', 0.95), withAlpha('#7FE3D5', 0.95))
+    heart(ctx, 392, 32, 6, withAlpha('#F2457F', 0.75), 0.3)
+    star(ctx, 168, 56, 4.5, withAlpha('#ffffff', 0.9), 5, -0.3)
+    smiley(ctx, l.width - 56, l.footerTop + 64, 12, '#FFF3C4', '#3A2E2A', withAlpha('#F2457F', 0.4))
+
+    // Mini checker Y2K di footer kiri.
+    const cell = 5
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        ctx.fillStyle = (row + col) % 2 === 0 ? withAlpha('#24BFA8', 0.85) : withAlpha('#232838', 0.5)
+        ctx.fillRect(44 + col * cell, l.footerTop + 54 + row * cell, cell, cell)
+      }
+    }
   },
   paintOverlay: (ctx, l, p) => {
     slotFrame(ctx, l, { radius: 2, stroke: '#232838', width: 2.5 })
@@ -312,7 +349,7 @@ const chrome: FrameTheme = {
 const coquette: FrameTheme = {
   id: 'coquette',
   name: 'Coquette Ribbon & Lace',
-  tagline: 'Renda ivory, pita satin, dan ceri',
+  tagline: 'Renda ivory, pita satin, ceri & mutiara',
   chip: 'linear-gradient(135deg,#FFFBF7,#F6E3E7)',
   defaultBase: '#FFFBF7',
   swatches: ['#FFFBF7', '#FDF1F3', '#F7EFE6', '#F3F6FA', '#FFF7E4'],
@@ -368,6 +405,46 @@ const coquette: FrameTheme = {
     ctx.beginPath()
     ctx.arc(37, l.footerTop + 77, 2.2, 0, Math.PI * 2)
     ctx.fill()
+
+    // Untaian mutiara di bawah pita.
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8
+      const x = l.width / 2 - 52 + t * 104
+      const y = l.footerTop + 26 + Math.sin(Math.PI * t) * 7
+      ctx.beginPath()
+      ctx.fillStyle = '#FFFDF8'
+      ctx.arc(x, y, 2.8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = withAlpha('#DDA9B8', 0.85)
+      ctx.lineWidth = 0.8
+      ctx.stroke()
+      ctx.fillStyle = withAlpha('#ffffff', 0.9)
+      ctx.beginPath()
+      ctx.arc(x - 0.8, y - 0.9, 0.8, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    // Sepasang ceri mini + sparkle di sudut atas.
+    ctx.strokeStyle = '#4F6B3A'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(l.width - 62, 34)
+    ctx.quadraticCurveTo(l.width - 56, 22, l.width - 44, 20)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(l.width - 50, 34)
+    ctx.quadraticCurveTo(l.width - 52, 24, l.width - 44, 20)
+    ctx.stroke()
+    ctx.fillStyle = '#D6405B'
+    ctx.beginPath()
+    ctx.arc(l.width - 62, 36, 5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(l.width - 50, 36, 5, 0, Math.PI * 2)
+    ctx.fill()
+    sparkle(ctx, 58, 38, 7, withAlpha('#E6A7BA', 0.8), 0.15)
+    sparkle(ctx, 92, 24, 4.5, withAlpha('#E6A7BA', 0.6), -0.2)
+    heart(ctx, l.width / 2 + 84, l.footerTop + 58, 5, withAlpha('#D6405B', 0.65))
   },
   paintOverlay: (ctx, l, p) => {
     slotFrame(ctx, l, { radius: 6, stroke: withAlpha('#ffffff', 0.95), width: 6 })
@@ -390,7 +467,7 @@ const coquette: FrameTheme = {
 const classic: FrameTheme = {
   id: 'classic',
   name: 'Classic Korean Life4Cuts',
-  tagline: 'Hitam pekat, tipografi tipis, timestamp',
+  tagline: 'Hitam pekat, tipografi tipis, doodle kecil',
   chip: 'linear-gradient(135deg,#1A1B1F,#3A3C44)',
   defaultBase: '#131316',
   swatches: ['#131316', '#FFFFFF', '#F1ECE3', '#E7E9F2'],
@@ -410,9 +487,29 @@ const classic: FrameTheme = {
     ctx.font = `600 9px ${SANS}`
     ctx.fillStyle = withAlpha(p.ink, 0.6)
     drawSpacedText(ctx, 'SNAPVIBE STUDIO', l.width / 2, 42, 3.4)
+
+    heart(ctx, 214, 42, 4.5, withAlpha(p.ink, 0.55), -0.2)
+    sparkle(ctx, l.width - 214, 42, 5, withAlpha(p.ink, 0.5), 0.2)
   },
   paintOverlay: (ctx, l, p) => {
     slotFrame(ctx, l, { radius: 2, stroke: withAlpha(p.ink, 0.22), width: 1 })
+
+    l.slots.forEach((slot, index) => {
+      ctx.save()
+      const label = `0${index + 1}`
+      ctx.font = `600 8px ${SANS}`
+      const w = ctx.measureText(label).width + 12
+      fillRoundRect(ctx, slot.x + slot.w - w - 8, slot.y + 7, w, 15, 3.5, withAlpha('#000000', 0.42))
+      ctx.fillStyle = withAlpha('#ffffff', 0.92)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      drawSpacedText(ctx, label, slot.x + slot.w - w / 2 - 8, slot.y + 15, 1)
+      ctx.restore()
+    })
+
+    heart(ctx, 48, l.footerTop + 54, 6, withAlpha(p.ink, 0.62))
+    star(ctx, l.width - 48, l.footerTop + 54, 6, withAlpha(p.ink, 0.56), 5, -0.4)
+
     footerText(ctx, l, p, {
       ink: p.ink,
       weight: 700,
@@ -468,7 +565,7 @@ function daisy(
 const groovy: FrameTheme = {
   id: 'groovy',
   name: 'Groovy 70s Daisy',
-  tagline: 'Papan catur kuning dan bunga tersenyum',
+  tagline: 'Papan catur, pelangi, jamur & bunga tersenyum',
   chip: 'linear-gradient(135deg,#FFE9A8,#F7C96B)',
   defaultBase: '#FFE9A8',
   swatches: ['#FFE9A8', '#FFD9C2', '#D9F0C4', '#CFE6F7', '#F3D9EF'],
@@ -491,10 +588,41 @@ const groovy: FrameTheme = {
     daisy(ctx, l.width / 2, 40, 30, '#FFFDF6', '#F5A63B', true)
     daisy(ctx, 46, l.footerTop + 78, 15, '#FFFDF6', '#F5A63B', false)
     daisy(ctx, l.width - 44, l.footerTop + 72, 12, '#FFFDF6', '#F5A63B', false)
+
+    // Pelangi mini di sudut kanan atas.
+    const rainbow = ['#F58A6B', '#F7C948', '#7BC8A4']
+    rainbow.forEach((color, index) => {
+      ctx.beginPath()
+      ctx.arc(l.width - 64, 56, 24 - index * 6, Math.PI, Math.PI * 2)
+      ctx.strokeStyle = color
+      ctx.lineWidth = 5
+      ctx.lineCap = 'round'
+      ctx.stroke()
+    })
+
+    // Jamur kecil di footer kiri.
+    const capX = 44
+    const capY = l.footerTop + 44
+    ctx.fillStyle = '#F3B0A0'
+    ctx.beginPath()
+    ctx.arc(capX, capY, 9, Math.PI, Math.PI * 2)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#FFFDF6'
+    ctx.beginPath()
+    ctx.arc(capX - 3.5, capY - 3, 1.6, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(capX + 3.2, capY - 4.5, 1.3, 0, Math.PI * 2)
+    ctx.fill()
+    fillRoundRect(ctx, capX - 3, capY, 6, 10, 2.5, '#F7D9A8')
+
+    smiley(ctx, l.width - 92, l.footerTop + 80, 12, '#FFD84D', '#6B4A12', withAlpha('#F08A5D', 0.5))
+    heart(ctx, 78, l.footerTop + 92, 5, withAlpha('#E9684F', 0.7), 0.2)
   },
   paintOverlay: (ctx, l, p) => {
     slotFrame(ctx, l, { radius: 16, stroke: withAlpha('#ffffff', 0.9), width: 5 })
-    footerText(ctx, l, p, { ink: p.ink, weight: 800, size: 19, spacing: 0.6, dateSize: 10 })
+    footerText(ctx, l, p, { ink: p.ink, weight: 800, size: 19, spacing: 0.6, dateSize: 10, baseline: -12 })
   },
 }
 
@@ -503,7 +631,7 @@ const groovy: FrameTheme = {
 const polaroid: FrameTheme = {
   id: 'polaroid',
   name: 'Polaroid Film Strip',
-  tagline: 'Tekstur kertas film dan nomor frame',
+  tagline: 'Tekstur film, washi tape & coretan tangan',
   chip: 'linear-gradient(135deg,#F7F2E4,#E4DCC9)',
   defaultBase: '#F6F2E7',
   swatches: ['#F6F2E7', '#EFEAD9', '#EDE7EE', '#E8EEEA', '#2A2723'],
@@ -526,6 +654,24 @@ const polaroid: FrameTheme = {
     ctx.font = `600 8.5px ${SANS}`
     ctx.fillStyle = withAlpha(p.ink, 0.55)
     drawSpacedText(ctx, `FILM 400 · ${l.mode} EXP`, l.width / 2, 40, 2.2)
+
+    // Doodle matahari kecil di kiri atas.
+    const sunX = 58
+    const sunY = 36
+    ctx.strokeStyle = withAlpha('#D9A441', 0.75)
+    ctx.lineWidth = 1.4
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI / 4) * i
+      ctx.beginPath()
+      ctx.moveTo(sunX + Math.cos(angle) * 9, sunY + Math.sin(angle) * 9)
+      ctx.lineTo(sunX + Math.cos(angle) * 13, sunY + Math.sin(angle) * 13)
+      ctx.stroke()
+    }
+    ctx.fillStyle = withAlpha('#F3C969', 0.9)
+    ctx.beginPath()
+    ctx.arc(sunX, sunY, 6, 0, Math.PI * 2)
+    ctx.fill()
+    sparkle(ctx, l.width - 54, 32, 6, withAlpha(p.ink, 0.5), 0.2)
   },
   paintOverlay: (ctx, l, p) => {
     l.slots.forEach((slot, index) => {
@@ -545,6 +691,27 @@ const polaroid: FrameTheme = {
       ctx.textBaseline = 'middle'
       drawSpacedText(ctx, label, slot.x + 10 + w / 2, slot.y + 19, 1)
     })
+
+    // Washi tape scrapbook di sudut bingkai.
+    tape(ctx, l.slots[0].x + l.slots[0].w - 22, l.slots[0].y + 10, 46, 13, withAlpha('#F4C6D0', 0.78), 0.5)
+    if (l.mode > 1) {
+      const last = l.slots[l.slots.length - 1]
+      tape(ctx, last.x + 22, last.y + last.h - 10, 46, 13, withAlpha('#BFE3DA', 0.78), -0.5)
+    }
+
+    // Stiker smiley + hati + coretan di bawah caption.
+    smiley(ctx, l.width - 48, l.footerTop + 62, 11, '#FFF3C4', '#4A3A2A', withAlpha('#F0A5A5', 0.45))
+    heart(ctx, l.width - 76, l.footerTop + 86, 5, withAlpha('#D9736C', 0.6), 0.15)
+    ctx.save()
+    ctx.strokeStyle = withAlpha(p.ink, 0.3)
+    ctx.lineWidth = 1.2
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(l.width / 2 - 44, l.footerTop + 57)
+    ctx.quadraticCurveTo(l.width / 2 - 22, l.footerTop + 53, l.width / 2, l.footerTop + 57)
+    ctx.quadraticCurveTo(l.width / 2 + 22, l.footerTop + 61, l.width / 2 + 44, l.footerTop + 56)
+    ctx.stroke()
+    ctx.restore()
 
     footerText(ctx, l, p, {
       ink: p.ink,

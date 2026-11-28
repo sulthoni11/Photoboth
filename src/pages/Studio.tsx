@@ -7,6 +7,7 @@ import { StudioHeader } from '@/components/studio/StudioHeader'
 import { Toaster } from '@/components/ui/sonner'
 import { FRAMES, getFrame, type FrameId } from '@/lib/canvas/frames'
 import type { GridMode } from '@/lib/canvas/layout'
+import type { Sticker } from '@/lib/canvas/stickers'
 import type { FilterId } from '@/lib/filters'
 
 type Stage = 'camera' | 'editor'
@@ -32,6 +33,7 @@ export default function Studio() {
   const [mode, setMode] = useState<GridMode>(4)
   const [shots, setShots] = useState<string[]>([])
   const [clips, setClips] = useState<(string | null)[]>([])
+  const [stickers, setStickers] = useState<Sticker[]>([])
   const [frameId, setFrameId] = useState<FrameId>(isFrameId(frameParam) ? frameParam : 'classic')
   const [base, setBase] = useState<string | null>(null)
   const [caption, setCaption] = useState('snapvibe')
@@ -52,6 +54,7 @@ export default function Studio() {
     setMode(next)
     setShots([])
     setClips([])
+    setStickers([])
     setStage('camera')
   }
 
@@ -66,6 +69,7 @@ export default function Studio() {
       const urls = await Promise.all(selected.map(readAsDataUrl))
       setShots(urls)
       setClips([])
+      setStickers([])
       if (urls.length >= mode) {
         setStage('editor')
       } else {
@@ -86,6 +90,7 @@ export default function Studio() {
   function handleRestart() {
     setShots([])
     setClips([])
+    setStickers([])
     setStage('camera')
   }
 
@@ -140,6 +145,8 @@ export default function Studio() {
             onRestart={handleRestart}
             onShotsChange={setShots}
             clips={clips}
+            stickers={stickers}
+            onStickersChange={setStickers}
           />
         )}
       </main>

@@ -1,5 +1,5 @@
-import { Download, Film, Loader2, Radio, RotateCcw, Share2, Sparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Download, Film, Loader2, Radio, RotateCcw, Share2, Sparkles, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { toast } from 'sonner'
 import { StripCanvas } from '@/components/strip/StripCanvas'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,13 @@ import { Input } from '@/components/ui/input'
 import { FRAMES, getFrame, type FrameId } from '@/lib/canvas/frames'
 import { ensureNewsAssets } from '@/lib/canvas/newspaper'
 import type { GridMode } from '@/lib/canvas/layout'
+import {
+  getStickerDef,
+  stickerSprite,
+  STICKER_LIST,
+  type Sticker,
+  type StickerKind,
+} from '@/lib/canvas/stickers'
 import {
   canvasToBlob,
   downloadBlob,
@@ -19,6 +26,7 @@ import { enhance } from '@/lib/enhance'
 import { liveMimeType, liveVideoExtension, recordStripVideo } from '@/lib/live'
 import { cn } from '@/lib/utils'
 import { LivePreview } from './LivePreview'
+import { StickerLayer } from './StickerLayer'
 
 type FrameEditorProps = {
   mode: GridMode
@@ -27,10 +35,12 @@ type FrameEditorProps = {
   base: string | null
   caption: string
   showDate: boolean
+  stickers: Sticker[]
   onFrameChange: (frameId: FrameId) => void
   onBaseChange: (base: string | null) => void
   onCaptionChange: (caption: string) => void
   onShowDateChange: (showDate: boolean) => void
+  onStickersChange: Dispatch<SetStateAction<Sticker[]>>
   onRetake: (index: number) => void
   onRestart: () => void
   onShotsChange: (shots: string[]) => void
@@ -38,6 +48,13 @@ type FrameEditorProps = {
 }
 
 const MAX_CAPTION = 25
+const MAX_STICKERS = 24
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+function createStickerId() {
+  return `st-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
 
 export function FrameEditor({
   mode,
@@ -46,10 +63,12 @@ export function FrameEditor({
   base,
   caption,
   showDate,
+  stickers,
   onFrameChange,
   onBaseChange,
   onCaptionChange,
   onShowDateChange,
+  onStickersChange,
   onRetake,
   onRestart,
   onShotsChange,
@@ -63,14 +82,22 @@ export function FrameEditor({
   const enhancedRef = useRef<Map<number, string>>(new Map())
   const [compareIndex, setCompareIndex] = useState<number | null>(null)
   const [comparePos, setComparePos] = useState(50)
+  const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null)
   const frame = getFrame(frameId)
   const effectiveBase = base ?? frame.defaultBase
   const isEditorial = Boolean(frame.editorial)
   const stripFrames = FRAMES.filter((item) => !item.editorial)
   const cityFrames = FRAMES.filter((item) => item.editorial)
+  const selectedSticker = stickers.find((item) => item.id === selectedStickerId) ?? null
 
   const anyEnhanced = enhancedIdx.length > 0
   const rawShots = shots.map((shot, index) => originalsRef.current.get(index) ?? shot)
+
+  useEffect(() => {
+    if (selectedStickerId && !stickers.some((item) => item.id === selectedStickerId)) {
+      setSelectedStickerId(null)
+    }
+  }, [stickers, selectedStickerId])
 
   // Buang riwayat enhance kalau foto di slot itu diganti (retake/upload baru).
   useEffect(() => {
@@ -88,6 +115,36 @@ export function FrameEditor({
     setEnhancedIdx((prev) => prev.filter((index) => !stale.includes(index)))
     setCompareIndex((prev) => (prev !== null && stale.includes(prev) ? null : prev))
   }, [shots])
+
+  function addSticker(kind: StickerKind) {
+    if (stickers.length >= MAX_STICKERS) return
+    const id = createStickerId()
+    onStickersChange((prev) => {
+      if (prev.length >= MAX_STICKERS) return prev
+      const index = prev.length
+      return [
+        ...prev,
+        {
+          id,
+          kind,
+          nx: clamp(0.5 + Math.sin(index * 1.7) * 0.12, 0.08, 0.92),
+          ny: clamp(0.42 + Math.cos(index * 1.1) * 0.1, 0.08, 0.92),
+          scale: 1,
+          rotation: 0,
+        },
+      ]
+    })
+    setSelectedStickerId(id)
+  }
+
+  function patchSticker(id: string, patch: Partial<Sticker>) {
+    onStickersChange((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+  }
+
+  function removeSticker(id: string) {
+    onStickersChange((prev) => prev.filter((item) => item.id !== id))
+    if (selectedStickerId === id) setSelectedStickerId(null)
+  }
 
   function renderFrameCard(item: (typeof FRAMES)[number]) {
     const selected = item.id === frameId
@@ -131,6 +188,7 @@ export function FrameEditor({
       caption,
       showDate,
       photos: images,
+      stickers,
       scale: 2, // 600 → 1200 px
     })
     return canvasToBlob(canvas, format)
@@ -212,6 +270,7 @@ export function FrameEditor({
         showDate,
         photos: shots,
         clips,
+        stickers,
         durationMs: 4000,
       })
       downloadBlob(blob, `snapvibe-${frameId}-live.${liveVideoExtension(liveMimeType())}`)
@@ -248,17 +307,26 @@ export function FrameEditor({
       <div className="lg:sticky lg:top-24 lg:h-fit">
         <div className="rounded-[16px] border bg-surface-soft p-4 sm:p-6">
           <div className="mx-auto w-full max-w-[336px] rounded-xl border bg-card p-2 shadow-card">
-            <StripCanvas
-              mode={mode}
-              frameId={frameId}
-              base={effectiveBase}
-              caption={caption}
-              showDate={showDate}
-              photos={shots}
-              scale={1}
-              label="Pratinjau strip hasil sesi"
-            />
-
+            <div className="relative overflow-hidden rounded-[10px]">
+              <StripCanvas
+                mode={mode}
+                frameId={frameId}
+                base={effectiveBase}
+                caption={caption}
+                showDate={showDate}
+                photos={shots}
+                scale={1}
+                label="Pratinjau strip hasil sesi"
+              />
+              {stickers.length > 0 && (
+                <StickerLayer
+                  stickers={stickers}
+                  selectedId={selectedStickerId}
+                  onSelect={setSelectedStickerId}
+                  onChange={onStickersChange}
+                />
+              )}
+            </div>
           </div>
 
           {compareIndex !== null && shots[compareIndex] && (
@@ -564,6 +632,90 @@ export function FrameEditor({
               )
             })}
           </div>
+        </section>
+
+        <section aria-labelledby="sticker-heading">
+          <div className="flex items-baseline justify-between">
+            <h2 id="sticker-heading" className="text-[15px] font-semibold">
+              Stiker
+            </h2>
+            <span className="text-[11.5px] text-muted-foreground tabular-nums">
+              {stickers.length}/{MAX_STICKERS}
+            </span>
+          </div>
+          <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+            Ketuk untuk menambah, lalu geser di pratinjau. Tekan Delete untuk menghapus.
+          </p>
+          <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {STICKER_LIST.map((item) => (
+              <button
+                key={item.kind}
+                type="button"
+                onClick={() => addSticker(item.kind)}
+                disabled={stickers.length >= MAX_STICKERS}
+                aria-label={`Tambah stiker ${item.label}`}
+                className="flex flex-col items-center gap-1 rounded-lg border bg-card px-1 py-2 transition-colors hover:bg-secondary disabled:opacity-50"
+              >
+                <img src={stickerSprite(item.kind)} alt="" className="h-8 w-auto" draggable={false} />
+                <span className="text-[10px] text-muted-foreground">{item.label}</span>
+              </button>
+            ))}
+          </div>
+          {selectedSticker && (
+            <div className="mt-3 rounded-lg border bg-card p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12px] font-semibold">
+                  Atur {getStickerDef(selectedSticker.kind).label}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => removeSticker(selectedSticker.id)}
+                  className="flex items-center gap-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                  Hapus
+                </button>
+              </div>
+              <label className="mt-2 block">
+                <span className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+                  <span>Ukuran</span>
+                  <span className="tabular-nums">{Math.round(selectedSticker.scale * 100)}%</span>
+                </span>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={2.4}
+                  step={0.05}
+                  value={selectedSticker.scale}
+                  onChange={(event) => patchSticker(selectedSticker.id, { scale: Number(event.target.value) })}
+                  aria-label="Ukuran stiker"
+                  className="mt-1 w-full accent-primary"
+                />
+              </label>
+              <label className="mt-1 block">
+                <span className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+                  <span>Putar</span>
+                  <span className="tabular-nums">
+                    {Math.round((selectedSticker.rotation * 180) / Math.PI)}°
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={-180}
+                  max={180}
+                  step={1}
+                  value={Math.round((selectedSticker.rotation * 180) / Math.PI)}
+                  onChange={(event) =>
+                    patchSticker(selectedSticker.id, {
+                      rotation: (Number(event.target.value) * Math.PI) / 180,
+                    })
+                  }
+                  aria-label="Putar stiker"
+                  className="mt-1 w-full accent-primary"
+                />
+              </label>
+            </div>
+          )}
         </section>
 
         <section aria-labelledby="text-heading" className="space-y-3">

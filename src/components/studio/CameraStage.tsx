@@ -166,6 +166,39 @@ function ShotCard({
   )
 }
 
+const FLASH_SPARKS = [
+  { left: '18%', top: '26%', size: 7, delay: 0 },
+  { left: '78%', top: '20%', size: 5, delay: 40 },
+  { left: '68%', top: '68%', size: 6, delay: 80 },
+  { left: '30%', top: '72%', size: 5, delay: 20 },
+  { left: '50%', top: '14%', size: 4, delay: 60 },
+  { left: '86%', top: '52%', size: 4, delay: 100 },
+]
+
+function FlashBurst() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      <div className="absolute inset-0 animate-[shutter-flash_460ms_ease-out_both] bg-[radial-gradient(circle_at_50%_42%,#fffdf6_0%,#ffffff_42%,#ffeccf_72%,rgba(255,236,207,0.35)_100%)] opacity-0 motion-reduce:animate-none" />
+      <div className="absolute inset-0 grid place-items-center">
+        <span className="size-[34%] animate-[flash-ring_560ms_ease-out_both] rounded-full border-2 border-white/80 opacity-0 motion-reduce:animate-none" />
+      </div>
+      {FLASH_SPARKS.map((spark, index) => (
+        <span
+          key={index}
+          className="absolute animate-[flash-spark_620ms_ease-out_both] rounded-full bg-white opacity-0 shadow-[0_0_14px_5px_rgba(255,255,255,0.9)] motion-reduce:animate-none"
+          style={{
+            left: spark.left,
+            top: spark.top,
+            width: spark.size,
+            height: spark.size,
+            animationDelay: `${spark.delay}ms`,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function CameraStage({
   mode,
   timer,
@@ -185,7 +218,8 @@ export function CameraStage({
   const { videoRef, status, message, start, stop } = useCamera()
   const [capturing, setCapturing] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
-  const [flash, setFlash] = useState(false)
+  const [flashKey, setFlashKey] = useState(0)
+  const [flashOn, setFlashOn] = useState(false)
   const [liveOn, setLiveOn] = useState(true)
   const [previewLive, setPreviewLive] = useState<number | null>(null)
   const liveSupported = useRef(isLiveSupported()).current
@@ -272,8 +306,7 @@ export function CameraStage({
       try {
         const data = capturePhoto(video, mode, filter, mirror)
         playShutter()
-        setFlash(true)
-        window.setTimeout(() => setFlash(false), 170)
+        if (flashOn) setFlashKey((key) => key + 1)
         results.push(data)
         onShotsChange([...results])
       } catch {
@@ -439,14 +472,6 @@ export function CameraStage({
               </div>
             )}
 
-            <div
-              aria-hidden
-              className={cn(
-                'pointer-events-none absolute inset-0 bg-white transition-opacity duration-150',
-                flash ? 'opacity-90' : 'opacity-0',
-              )}
-            />
-
             {status === 'ready' && (
               <>
                 <div className="pointer-events-none absolute inset-3 rounded-[12px] ring-1 ring-white/15" aria-hidden />
@@ -461,6 +486,8 @@ export function CameraStage({
                 )}
               </>
             )}
+
+            {flashKey > 0 && <FlashBurst key={flashKey} />}
           </div>
         </div>
 
@@ -664,6 +691,35 @@ export function CameraStage({
               className={cn(
                 'absolute top-0.5 size-4.5 rounded-full bg-white shadow-sm transition-transform',
                 mirror ? 'translate-x-[22px]' : 'translate-x-0.5',
+              )}
+              aria-hidden
+            />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t pt-4">
+          <div>
+            <p className="text-[13px] font-semibold">Flash layar</p>
+            <p className="text-[11.5px] text-muted-foreground">
+              Kilatan lembut tiap jepretan biar terasa studio.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={flashOn}
+            aria-label="Aktifkan flash layar"
+            disabled={busy}
+            onClick={() => setFlashOn((value) => !value)}
+            className={cn(
+              'relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-50',
+              flashOn ? 'border-primary bg-primary' : 'bg-secondary',
+            )}
+          >
+            <span
+              className={cn(
+                'absolute top-0.5 size-4.5 rounded-full bg-white shadow-sm transition-transform',
+                flashOn ? 'translate-x-[22px]' : 'translate-x-0.5',
               )}
               aria-hidden
             />
